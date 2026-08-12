@@ -34,3 +34,13 @@ export interface UserSettings {
   expenseCategories: string[];
 }
 
+export interface ToastState {
+  id?: string;
+  show: boolean;
+  type: 'loading' | 'success' | 'error' | 'info';
+  title: string;
+  message: string;
+  format?: ExportFormat;
+}
+
+

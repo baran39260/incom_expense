@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ActiveTab, CurrencyUnit, NumberStyle, Transaction, UserSettings } from './types';
+import { ActiveTab, CurrencyUnit, NumberStyle, ToastState, Transaction, UserSettings } from './types';
 import { DEFAULT_USER_SETTINGS, INITIAL_TRANSACTIONS } from './utils/formatters';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
 import { ReportView } from './components/ReportView';
 import { SettingsView } from './components/SettingsView';
 import { NewTransactionView } from './components/NewTransactionView';
+import { ToastNotification } from './components/ToastNotification';
 import {
   getSettingsFromLocalDB,
   getTransactionsFromLocalDB,
@@ -13,11 +14,12 @@ import {
   saveTransactionsToLocalDB,
 } from './db/localDb';
 
-const STORAGE_KEY = 'financely_transactions_v1';
+const STORAGE_KEY = 'financely_transactions_v6';
 const SETTINGS_KEY = 'financely_settings_v1';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   // Transactions State with localStorage initial value
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
@@ -105,10 +107,19 @@ export default function App() {
   const handleAddTransaction = (newTxData: Omit<Transaction, 'id' | 'createdAt'>) => {
     const newTx: Transaction = {
       ...newTxData,
-      id: `tx-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       createdAt: Date.now(),
     };
     setTransactions((prev) => [newTx, ...prev]);
+  };
+
+  const handleBatchAddTransactions = (newTxsData: Omit<Transaction, 'id' | 'createdAt'>[]) => {
+    const formatted = newTxsData.map((item, index) => ({
+      ...item,
+      id: `tx-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: Date.now() - index * 100,
+    }));
+    setTransactions((prev) => [...formatted, ...prev]);
   };
 
   const handleDeleteTransaction = (id: string) => {
@@ -161,10 +172,12 @@ export default function App() {
             currencyUnit={settings.currencyUnit}
             numberStyle={settings.numberStyle}
             onNavigateToAddTransaction={() => setActiveTab('add-transaction')}
+            onToast={setToast}
           />
         ) : activeTab === 'add-transaction' ? (
           <NewTransactionView
             onAddTransaction={handleAddTransaction}
+            onBatchAddTransactions={handleBatchAddTransactions}
             onNavigateToDashboard={() => setActiveTab('dashboard')}
             currencyUnit={settings.currencyUnit}
             numberStyle={settings.numberStyle}
@@ -178,6 +191,7 @@ export default function App() {
             onAddTransaction={handleAddTransaction}
             currencyUnit={settings.currencyUnit}
             numberStyle={settings.numberStyle}
+            onToast={setToast}
           />
         ) : (
           <SettingsView
@@ -190,6 +204,9 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Global Toast Notifications */}
+      <ToastNotification toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

@@ -63,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'text-[#004394] hover:text-[#181c22] font-extrabold'
             }`}
           >
-            <PlusCircle className="w-4 h-4 text-[#005ac1]" />
+            <PlusCircle className={`w-4 h-4 ${activeTab === 'add-transaction' ? 'text-white' : 'text-[#005ac1]'}`} />
             <span>ثبت مورد جدید</span>
           </button>
 

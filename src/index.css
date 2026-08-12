@@ -11,15 +11,31 @@
     background: #ffffff !important;
     color: #000000 !important;
   }
-  .no-print {
+  header, nav, .no-print {
     display: none !important;
   }
   .print-only {
     display: block !important;
   }
-  .print-card {
+  #report-export-container, #dashboard-export-area {
+    border: none !important;
     box-shadow: none !important;
-    border: 1px solid #e2e8f0 !important;
-    page-break-inside: avoid;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  tr, .card, .avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  thead {
+    display: table-header-group !important;
+  }
+  tbody {
+    display: table-row-group !important;
   }
 }

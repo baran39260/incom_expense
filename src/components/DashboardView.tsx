@@ -13,12 +13,14 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react';
-import { CurrencyUnit, ExportFormat, ExportScope, NumberStyle, Transaction } from '../types';
+import { CurrencyUnit, ExportFormat, ExportScope, NumberStyle, ToastState, Transaction } from '../types';
 import {
   formatCurrency,
+  formatTransactionAmount,
   toPersianDigits,
 } from '../utils/formatters';
 import { exportToCSV, exportToExcel, exportToHTML, exportToPDF, exportToPNG } from '../utils/exportHelpers';
+import { ExportConfirmModal } from './ExportConfirmModal';
 
 interface DashboardViewProps {
   transactions: Transaction[];
@@ -27,6 +29,7 @@ interface DashboardViewProps {
   currencyUnit: CurrencyUnit;
   numberStyle: NumberStyle;
   onNavigateToAddTransaction?: () => void;
+  onToast?: (toast: ToastState) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -35,11 +38,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   currencyUnit,
   numberStyle,
   onNavigateToAddTransaction,
+  onToast,
 }) => {
   // Export Settings State
   const [exportFormat, setExportFormat] = useState<ExportFormat>('pdf');
   const [exportScope, setExportScope] = useState<ExportScope>('all');
   const [isExporting, setIsExporting] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   // Compute Totals
   const totalIncome = transactions
@@ -52,31 +57,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const netBalance = totalIncome - totalExpense;
 
-  // Trigger Export Action
-  const handleExport = async () => {
+  // Execute Export
+  const executeExport = async () => {
     setIsExporting(true);
     try {
       if (exportFormat === 'csv') {
-        exportToCSV(transactions, exportScope, currencyUnit);
+        exportToCSV(transactions, exportScope, currencyUnit, undefined, onToast);
       } else if (exportFormat === 'excel') {
-        exportToExcel(transactions, exportScope, currencyUnit);
+        exportToExcel(transactions, exportScope, currencyUnit, undefined, onToast);
       } else if (exportFormat === 'png') {
-        await exportToPNG('dashboard-export-area', `financely-report-${Date.now()}.png`);
+        await exportToPNG('dashboard-export-area', `financely-report-${Date.now()}.png`, onToast);
       } else if (exportFormat === 'html') {
         exportToHTML(
           transactions,
           { balance: netBalance, income: totalIncome, expense: totalExpense },
           exportScope,
           currencyUnit,
-          numberStyle
+          numberStyle,
+          onToast
         );
       } else {
-        await exportToPDF('dashboard-export-area', `financely-report-${Date.now()}.pdf`);
+        await exportToPDF('dashboard-export-area', `financely-report-${Date.now()}.pdf`, currencyUnit, onToast);
       }
     } finally {
       setIsExporting(false);
     }
   };
+
+  const handleExportClick = () => {
+    setShowConfirmModal(true);
+  };
+
 
   return (
     <div id="dashboard-export-area" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -292,7 +303,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <button
             type="button"
-            onClick={handleExport}
+            onClick={handleExportClick}
             disabled={isExporting}
             className="w-full bg-[#004394] hover:bg-[#005ac1] active:bg-[#003170] text-white py-3.5 px-6 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all disabled:opacity-50 cursor-pointer"
           >
@@ -301,6 +312,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </div>
+
+      <ExportConfirmModal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onConfirm={executeExport}
+        format={exportFormat}
+        itemCount={transactions.length}
+        currencyUnit={currencyUnit}
+      />
 
       {/* Live Recent Activity Table inside Dashboard */}
       <div className="bg-white rounded-3xl p-6 border border-[#e0e2eb] shadow-xs space-y-4">
@@ -334,39 +354,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <tr className="border-b border-[#e0e2eb] text-[#727784] font-semibold">
                   <th className="pb-3 pr-2">تاریخ</th>
                   <th className="pb-3">شرح تراکنش</th>
-                  <th className="pb-3">نوع / دسته‌بندی</th>
+                  <th className="pb-3 text-center">نوع / دسته‌بندی</th>
                   <th className="pb-3 text-left">مبلغ</th>
                   <th className="pb-3 text-center w-12">عملیات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f2f3fc]">
-                {transactions.slice(0, 10).map((tx) => (
-                  <tr key={tx.id} className="hover:bg-[#f9f9ff] transition-colors">
-                    <td className="py-3.5 pr-2 font-medium text-[#424753]">{tx.date}</td>
-                    <td className="py-3.5 font-bold text-[#181c22]">
+                {transactions.slice(0, 10).map((tx, idx) => (
+                  <tr key={`dash-tx-${tx.id}-${idx}`} className="hover:bg-[#f9f9ff] transition-colors avoid-break">
+                    <td className="py-3.5 pr-2 font-medium text-[#424753] align-middle">{tx.date}</td>
+                    <td className="py-3.5 font-bold text-[#181c22] align-middle">
                       <div>{tx.title}</div>
                       {tx.description && (
                         <div className="text-[11px] font-normal text-[#727784] mt-0.5">{tx.description}</div>
                       )}
                     </td>
-                    <td className="py-3.5">
+                    <td className="py-3.5 text-center align-middle">
                       <span
-                        className={`inline-block px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                        className={`inline-flex items-center justify-center text-center px-3 py-1 rounded-full font-bold text-xs border leading-none ${
                           tx.type === 'income'
-                            ? 'bg-[#93f9a2]/40 text-[#005321]'
-                            : 'bg-[#ffdad6]/60 text-[#93000a]'
+                            ? 'bg-[#93f9a2] text-[#005321] border-[#72f687]'
+                            : 'bg-[#ffdad6] text-[#93000a] border-[#ffb3ac]'
                         }`}
                       >
                         {tx.category}
                       </span>
                     </td>
                     <td
-                      className={`py-3.5 font-extrabold text-left dir-ltr ${
+                      className={`py-3.5 font-extrabold text-left ${
                         tx.type === 'income' ? 'text-[#006e2e]' : 'text-[#ba1a1a]'
                       }`}
                     >
-                      {tx.type === 'income' ? '+' : '-'}
-                      {formatCurrency(tx.amount, currencyUnit, numberStyle)}
+                      {formatTransactionAmount(tx.amount, tx.type, currencyUnit, numberStyle)}
                     </td>
                     <td className="py-3.5 text-center">
                       <button

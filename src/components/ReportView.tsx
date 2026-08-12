@@ -4,6 +4,7 @@ import {
   Download,
   Image as ImageIcon,
   FileSpreadsheet,
+  FileType,
   Landmark,
   ArrowUp,
   ArrowDown,
@@ -15,10 +16,11 @@ import {
   Calendar,
   FileText,
 } from 'lucide-react';
-import { CurrencyUnit, NumberStyle, Transaction } from '../types';
-import { formatCurrency, toPersianDigits } from '../utils/formatters';
+import { CurrencyUnit, ExportFormat, NumberStyle, ToastState, Transaction } from '../types';
+import { formatCurrency, formatTransactionAmount, toPersianDigits } from '../utils/formatters';
 import { exportToCSV, exportToExcel, exportToHTML, exportToPDF, exportToPNG } from '../utils/exportHelpers';
 import { JalaliDatePicker } from './JalaliDatePicker';
+import { ExportConfirmModal } from './ExportConfirmModal';
 
 interface ReportViewProps {
   transactions: Transaction[];
@@ -26,6 +28,7 @@ interface ReportViewProps {
   onAddTransaction: (newTx: Omit<Transaction, 'id' | 'createdAt'>) => void;
   currencyUnit: CurrencyUnit;
   numberStyle: NumberStyle;
+  onToast?: (toast: ToastState) => void;
 }
 
 export const ReportView: React.FC<ReportViewProps> = ({
@@ -34,6 +37,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   onAddTransaction,
   currencyUnit,
   numberStyle,
+  onToast,
 }) => {
   // Search & Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -41,6 +45,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   const [reportPeriod, setReportPeriod] = useState('مهر ۱۴۰۲');
   const [docNumber, setDocNumber] = useState('۱۴۰۲-۹۹۸۱۲');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [confirmFormat, setConfirmFormat] = useState<ExportFormat | null>(null);
 
   // New Transaction Form state for quick add in report view
   const [newTitle, setNewTitle] = useState('');
@@ -49,6 +54,29 @@ export const ReportView: React.FC<ReportViewProps> = ({
   const [newAmount, setNewAmount] = useState('');
   const [newType, setNewType] = useState<'income' | 'expense'>('income');
   const [newDate, setNewDate] = useState('۱۴۰۲/۰۷/۳۰');
+
+  // Trigger confirmed export
+  const handleConfirmExport = () => {
+    if (!confirmFormat) return;
+    if (confirmFormat === 'pdf') {
+      exportToPDF('report-export-container', 'financely-report.pdf', currencyUnit, onToast);
+    } else if (confirmFormat === 'png') {
+      exportToPNG('report-export-container', 'financely-report.png', onToast);
+    } else if (confirmFormat === 'csv') {
+      exportToCSV(transactions, 'all', currencyUnit, undefined, onToast);
+    } else if (confirmFormat === 'excel') {
+      exportToExcel(transactions, 'all', currencyUnit, undefined, onToast);
+    } else if (confirmFormat === 'html') {
+      exportToHTML(
+        transactions,
+        { balance: netBalance, income: totalIncome, expense: totalExpense },
+        'all',
+        currencyUnit,
+        numberStyle,
+        onToast
+      );
+    }
+  };
 
   // Compute Totals
   const totalIncome = transactions
@@ -103,44 +131,55 @@ export const ReportView: React.FC<ReportViewProps> = ({
         {/* Top Report Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#e0e2eb] pb-6 gap-4">
           
-          {/* Action Icons (CSV, Excel, Image, Download, Print) */}
-          <div className="flex items-center gap-2 no-print">
+          {/* Action Icons (CSV, Excel, PDF, Image, Download, Print) */}
+          <div className="flex flex-wrap items-center gap-2 no-print">
             <button
-              onClick={() => exportToCSV(transactions, 'all', currencyUnit)}
+              onClick={() => setConfirmFormat('csv')}
               title="خروجی فایل CSV"
-              className="p-2.5 rounded-xl border border-[#006e2e]/30 text-[#006e2e] bg-[#93f9a2]/10 hover:bg-[#93f9a2]/40 transition-colors flex items-center gap-1.5 text-xs font-bold"
+              className="p-2.5 rounded-xl border border-[#006e2e]/30 text-[#006e2e] bg-[#93f9a2]/10 hover:bg-[#93f9a2]/40 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
             >
               <FileText className="w-4 h-4 text-[#006e2e]" />
               <span className="hidden sm:inline">CSV (.csv)</span>
             </button>
             <button
-              onClick={() => exportToExcel(transactions, 'all', currencyUnit)}
+              onClick={() => setConfirmFormat('excel')}
               title="خروجی فایل اکسل (CSV)"
-              className="p-2.5 rounded-xl border border-[#77dc89] text-[#006e2e] bg-[#93f9a2]/20 hover:bg-[#93f9a2]/50 transition-colors flex items-center gap-1.5 text-xs font-bold"
+              className="p-2.5 rounded-xl border border-[#77dc89] text-[#006e2e] bg-[#93f9a2]/20 hover:bg-[#93f9a2]/50 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#006e2e]" />
               <span className="hidden sm:inline">اکسل (.csv)</span>
             </button>
             <button
-              onClick={() => exportToPNG('report-export-container', 'financely-report.png')}
-              title="خروجی تصویر (PNG)"
-              className="p-2.5 rounded-xl border border-[#c2c6d5] text-[#005ac1] hover:bg-[#d8e2ff]/40 transition-colors"
+              onClick={() => setConfirmFormat('pdf')}
+              title="خروجی فایل PDF"
+              className="p-2.5 rounded-xl border border-[#ba1a1a]/30 text-[#ba1a1a] bg-[#ffdad6]/20 hover:bg-[#ffdad6]/50 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
             >
-              <ImageIcon className="w-4 h-4" />
+              <FileType className="w-4 h-4 text-[#ba1a1a]" />
+              <span className="hidden sm:inline">پی‌دی‌اف (.pdf)</span>
             </button>
             <button
-              onClick={() => exportToHTML(transactions, { balance: netBalance, income: totalIncome, expense: totalExpense }, 'all', currencyUnit, numberStyle)}
+              onClick={() => setConfirmFormat('png')}
+              title="خروجی تصویر (PNG)"
+              className="p-2.5 rounded-xl border border-[#c2c6d5] text-[#005ac1] hover:bg-[#d8e2ff]/40 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">تصویر (.png)</span>
+            </button>
+            <button
+              onClick={() => setConfirmFormat('html')}
               title="خروجی فایل HTML"
-              className="p-2.5 rounded-xl border border-[#c2c6d5] text-[#005ac1] hover:bg-[#d8e2ff]/40 transition-colors"
+              className="p-2.5 rounded-xl border border-[#c2c6d5] text-[#005ac1] hover:bg-[#d8e2ff]/40 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
             >
               <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">HTML</span>
             </button>
             <button
               onClick={() => window.print()}
-              title="پرینت / خروجی مستقیم"
-              className="p-2.5 rounded-xl border border-[#c2c6d5] text-[#005ac1] hover:bg-[#d8e2ff]/40 transition-colors"
+              title="پرینت مرورگر"
+              className="p-2.5 rounded-xl border border-[#c2c6d5] text-[#005ac1] hover:bg-[#d8e2ff]/40 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
             >
               <Printer className="w-4 h-4" />
+              <span className="hidden sm:inline">پرینت</span>
             </button>
           </div>
 
@@ -242,7 +281,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <input
                   type="text"
                   placeholder="جستجو..."
-                  value={searchTerm}
+                  value={searchTerm || ''}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-8 pr-3 py-1.5 rounded-xl border border-[#c2c6d5] text-xs focus:border-[#005ac1] outline-none"
                 />
@@ -292,32 +331,31 @@ export const ReportView: React.FC<ReportViewProps> = ({
                   </tr>
                 ) : (
                   filteredTransactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-[#f9f9ff] transition-colors">
-                      <td className="py-3.5 px-4 font-medium text-[#424753]">{tx.date}</td>
-                      <td className="py-3.5 px-4 font-bold text-[#181c22]">
+                    <tr key={tx.id} className="hover:bg-[#f9f9ff] transition-colors avoid-break">
+                      <td className="py-3.5 px-4 font-medium text-[#424753] align-middle">{tx.date}</td>
+                      <td className="py-3.5 px-4 font-bold text-[#181c22] align-middle">
                         <div>{tx.title}</div>
                         {tx.description && (
                           <div className="text-[11px] font-normal text-[#727784] mt-0.5">{tx.description}</div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center align-middle">
                         <span
-                          className={`inline-block px-3 py-1 rounded-full font-extrabold text-xs ${
+                          className={`inline-flex items-center justify-center text-center px-3 py-1 rounded-full font-bold text-xs border leading-none ${
                             tx.type === 'income'
-                              ? 'bg-[#93f9a2] text-[#005321]'
-                              : 'bg-[#ffdad5] text-[#930009]'
+                              ? 'bg-[#93f9a2] text-[#005321] border-[#72f687]'
+                              : 'bg-[#ffdad5] text-[#930009] border-[#ffb3ac]'
                           }`}
                         >
                           {tx.category}
                         </span>
                       </td>
                       <td
-                        className={`py-3.5 px-4 font-extrabold text-left dir-ltr ${
+                        className={`py-3.5 px-4 font-extrabold text-left ${
                           tx.type === 'income' ? 'text-[#006e2e]' : 'text-[#ba1a1a]'
                         }`}
                       >
-                        {tx.type === 'income' ? '+' : '-'}
-                        {formatCurrency(tx.amount, currencyUnit, numberStyle)}
+                        {formatTransactionAmount(tx.amount, tx.type, currencyUnit, numberStyle)}
                       </td>
                       <td className="py-3.5 px-2 text-center no-print">
                         <button
@@ -370,7 +408,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <label className="block text-xs font-semibold mb-1">عنوان:</label>
                 <input
                   type="text"
-                  value={newTitle}
+                  value={newTitle || ''}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="عنوان تراکنش"
                   className="w-full p-2 rounded-xl border border-[#c2c6d5] text-xs"
@@ -382,7 +420,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <label className="block text-xs font-semibold mb-1">توضیحات تکمیلی (اختیاری):</label>
                 <input
                   type="text"
-                  value={newDescription}
+                  value={newDescription || ''}
                   onChange={(e) => setNewDescription(e.target.value)}
                   placeholder="توضیحات یا یادداشت اضافه"
                   className="w-full p-2 rounded-xl border border-[#c2c6d5] text-xs"
@@ -392,11 +430,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
               <div>
                 <label className="block text-xs font-semibold mb-1">مبلغ (به تومان):</label>
                 <input
-                  type="number"
-                  value={newAmount}
+                  type="text"
+                  value={newAmount || ''}
                   onChange={(e) => setNewAmount(e.target.value)}
                   placeholder="مثلاً ۱۰,۰۰۰,۰۰۰"
-                  className="w-full p-2 rounded-xl border border-[#c2c6d5] text-xs"
+                  className="w-full p-2 rounded-xl border border-[#c2c6d5] text-xs dir-ltr"
                   required
                 />
               </div>
@@ -427,6 +465,18 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+
+      {/* Export Confirmation Modal */}
+      {confirmFormat && (
+        <ExportConfirmModal
+          isOpen={!!confirmFormat}
+          onClose={() => setConfirmFormat(null)}
+          onConfirm={handleConfirmExport}
+          format={confirmFormat}
+          itemCount={transactions.length}
+          currencyUnit={currencyUnit}
+        />
       )}
     </div>
   );

@@ -208,7 +208,7 @@ export const JalaliDatePicker: React.FC<JalaliDatePickerProps> = ({
       <div className="relative">
         <input
           type="text"
-          value={value}
+          value={value || ''}
           readOnly
           onClick={() => setIsOpen(!isOpen)}
           placeholder={placeholder}
@@ -285,7 +285,7 @@ export const JalaliDatePicker: React.FC<JalaliDatePickerProps> = ({
           <div className="grid grid-cols-7 gap-1 text-center">
             {/* Blank leading slots */}
             {Array.from({ length: startDayOfWeek }).map((_, idx) => (
-              <div key={`blank-${idx}`} className="h-9" />
+              <div key={`blank-${viewYear}-${viewMonth}-${idx}`} className="h-9" />
             ))}
 
             {/* Month Days */}
@@ -304,7 +304,7 @@ export const JalaliDatePicker: React.FC<JalaliDatePickerProps> = ({
 
               return (
                 <button
-                  key={day}
+                  key={`day-${viewYear}-${viewMonth}-${day}`}
                   type="button"
                   onClick={() => handleSelectDay(day)}
                   className={`h-9 w-full rounded-2xl text-xs font-bold transition-all flex items-center justify-center relative ${

@@ -274,7 +274,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
-                value={settings.userName}
+                value={settings.userName || ''}
                 onChange={(e) => handleNameChange(e.target.value)}
                 placeholder="مثلاً: علی محمدی"
                 className="w-full px-4 py-3 rounded-2xl border border-[#c2c6d5] focus:border-[#005ac1] focus:ring-2 focus:ring-[#005ac1]/20 outline-none text-sm font-semibold text-[#181c22]"
@@ -287,7 +287,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
-                value={settings.reportSubtitle}
+                value={settings.reportSubtitle || ''}
                 onChange={(e) => handleReportSubtitleChange(e.target.value)}
                 placeholder="عنوان پایین یا بالابرگ سند"
                 className="w-full px-4 py-3 rounded-2xl border border-[#c2c6d5] focus:border-[#005ac1] focus:ring-2 focus:ring-[#005ac1]/20 outline-none text-sm font-medium text-[#181c22]"
@@ -315,7 +315,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
-                value={budgetInput}
+                value={budgetInput || ''}
                 onChange={handleBudgetChange}
                 placeholder="0"
                 className="w-full px-4 py-3 rounded-2xl border border-[#c2c6d5] focus:border-[#005ac1] focus:ring-2 focus:ring-[#005ac1]/20 outline-none text-base font-extrabold text-[#181c22] dir-ltr text-center"
@@ -515,9 +515,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* Existing Chips */}
             <div className="flex flex-wrap gap-2 min-h-[60px] p-2 bg-[#f9f9ff] rounded-xl border border-[#e0e2eb]/60">
-              {settings.incomeCategories.map((cat) => (
+              {settings.incomeCategories.map((cat, idx) => (
                 <span
-                  key={cat}
+                  key={`inc-cat-${cat}-${idx}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#93f9a2]/40 text-[#005321] border border-[#77dc89]/40"
                 >
                   <span>{cat}</span>
@@ -567,9 +567,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* Existing Chips */}
             <div className="flex flex-wrap gap-2 min-h-[60px] p-2 bg-[#f9f9ff] rounded-xl border border-[#e0e2eb]/60">
-              {settings.expenseCategories.map((cat) => (
+              {settings.expenseCategories.map((cat, idx) => (
                 <span
-                  key={cat}
+                  key={`exp-cat-${cat}-${idx}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#ffdad5]/60 text-[#93000a] border border-[#ffb4ab]/40"
                 >
                   <span>{cat}</span>
