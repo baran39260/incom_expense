@@ -7,6 +7,8 @@ import {
   FileCode,
   FileImage,
   FileType,
+  FileSpreadsheet,
+  FileText,
   Sparkles,
   Trash2,
   Wallet,
@@ -16,7 +18,7 @@ import {
   formatCurrency,
   toPersianDigits,
 } from '../utils/formatters';
-import { exportToHTML, exportToPDF, exportToPNG } from '../utils/exportHelpers';
+import { exportToCSV, exportToExcel, exportToHTML, exportToPDF, exportToPNG } from '../utils/exportHelpers';
 
 interface DashboardViewProps {
   transactions: Transaction[];
@@ -54,7 +56,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      if (exportFormat === 'png') {
+      if (exportFormat === 'csv') {
+        exportToCSV(transactions, exportScope, currencyUnit);
+      } else if (exportFormat === 'excel') {
+        exportToExcel(transactions, exportScope, currencyUnit);
+      } else if (exportFormat === 'png') {
         await exportToPNG('dashboard-export-area', `financely-report-${Date.now()}.png`);
       } else if (exportFormat === 'html') {
         exportToHTML(
@@ -173,7 +179,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* File Format Options */}
             <div>
               <label className="block text-xs font-semibold text-[#424753] mb-2">فرمت فایل:</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('csv')}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold border transition-all ${
+                    exportFormat === 'csv'
+                      ? 'border-[#006e2e] text-[#005321] bg-[#93f9a2]/30 shadow-xs font-extrabold ring-2 ring-[#006e2e]/20'
+                      : 'border-[#c2c6d5] text-[#424753] bg-white hover:bg-[#ecedf6]'
+                  }`}
+                >
+                  <FileText className="w-4 h-4 text-[#006e2e]" />
+                  <span>CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('excel')}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold border transition-all ${
+                    exportFormat === 'excel'
+                      ? 'border-[#006e2e] text-[#005321] bg-[#93f9a2]/30 shadow-xs font-extrabold ring-2 ring-[#006e2e]/20'
+                      : 'border-[#c2c6d5] text-[#424753] bg-white hover:bg-[#ecedf6]'
+                  }`}
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-[#006e2e]" />
+                  <span>اکسل</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('pdf')}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold border transition-all ${
+                    exportFormat === 'pdf'
+                      ? 'border-[#005ac1] text-[#005ac1] bg-white shadow-xs font-extrabold ring-2 ring-[#005ac1]/20'
+                      : 'border-[#c2c6d5] text-[#424753] bg-white hover:bg-[#ecedf6]'
+                  }`}
+                >
+                  <FileType className="w-4 h-4" />
+                  <span>نسخه PDF</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setExportFormat('png')}
@@ -198,19 +243,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   <FileCode className="w-4 h-4" />
                   <span>نسخه HTML</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setExportFormat('pdf')}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold border transition-all relative ${
-                    exportFormat === 'pdf'
-                      ? 'border-[#005ac1] text-[#005ac1] bg-white shadow-xs font-extrabold ring-2 ring-[#005ac1]/20'
-                      : 'border-[#c2c6d5] text-[#424753] bg-white hover:bg-[#ecedf6]'
-                  }`}
-                >
-                  <FileType className="w-4 h-4" />
-                  <span>نسخه PDF</span>
                 </button>
               </div>
             </div>

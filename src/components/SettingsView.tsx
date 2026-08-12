@@ -19,6 +19,7 @@ import {
   Building,
   Database,
   Check,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { Transaction, UserSettings } from '../types';
 import {
@@ -27,6 +28,7 @@ import {
   parsePersianInputToNumber,
   toPersianDigits,
 } from '../utils/formatters';
+import { exportToCSV } from '../utils/exportHelpers';
 import { DatabaseStats, getLocalDatabaseStats } from '../db/localDb';
 
 interface SettingsViewProps {
@@ -646,7 +648,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {/* Export CSV File */}
+          <button
+            type="button"
+            onClick={() => exportToCSV(transactions, 'all', settings.currencyUnit)}
+            className="flex flex-col items-center justify-center text-center p-5 rounded-2xl border border-[#77dc89] bg-[#93f9a2]/10 hover:bg-[#93f9a2]/30 transition-all space-y-2 group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#006e2e]/10 text-[#006e2e] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <FileSpreadsheet className="w-5 h-5 text-[#006e2e]" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-[#005321]">خروجی CSV (اکسل)</div>
+              <div className="text-[11px] text-[#006e2e] mt-0.5">دانلود فایل .csv</div>
+            </div>
+          </button>
+
           {/* Export JSON Backup */}
           <button
             type="button"

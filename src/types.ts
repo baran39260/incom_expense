@@ -11,7 +11,7 @@ export interface Transaction {
   description?: string; // توضیحات تکمیلی
 }
 
-export type ExportFormat = 'png' | 'html' | 'pdf';
+export type ExportFormat = 'png' | 'html' | 'pdf' | 'excel' | 'csv';
 export type ExportScope = 'all' | 'income' | 'expense';
 export type CurrencyUnit = 'RIAL' | 'TOMAN';
 export type NumberStyle = 'persian' | 'latin';

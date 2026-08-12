@@ -3,6 +3,7 @@ import {
   Printer,
   Download,
   Image as ImageIcon,
+  FileSpreadsheet,
   Landmark,
   ArrowUp,
   ArrowDown,
@@ -12,10 +13,11 @@ import {
   Plus,
   Trash2,
   Calendar,
+  FileText,
 } from 'lucide-react';
 import { CurrencyUnit, NumberStyle, Transaction } from '../types';
 import { formatCurrency, toPersianDigits } from '../utils/formatters';
-import { exportToHTML, exportToPDF, exportToPNG } from '../utils/exportHelpers';
+import { exportToCSV, exportToExcel, exportToHTML, exportToPDF, exportToPNG } from '../utils/exportHelpers';
 import { JalaliDatePicker } from './JalaliDatePicker';
 
 interface ReportViewProps {
@@ -101,8 +103,24 @@ export const ReportView: React.FC<ReportViewProps> = ({
         {/* Top Report Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#e0e2eb] pb-6 gap-4">
           
-          {/* Action Icons (Image, Download, Print) */}
+          {/* Action Icons (CSV, Excel, Image, Download, Print) */}
           <div className="flex items-center gap-2 no-print">
+            <button
+              onClick={() => exportToCSV(transactions, 'all', currencyUnit)}
+              title="خروجی فایل CSV"
+              className="p-2.5 rounded-xl border border-[#006e2e]/30 text-[#006e2e] bg-[#93f9a2]/10 hover:bg-[#93f9a2]/40 transition-colors flex items-center gap-1.5 text-xs font-bold"
+            >
+              <FileText className="w-4 h-4 text-[#006e2e]" />
+              <span className="hidden sm:inline">CSV (.csv)</span>
+            </button>
+            <button
+              onClick={() => exportToExcel(transactions, 'all', currencyUnit)}
+              title="خروجی فایل اکسل (XLSX)"
+              className="p-2.5 rounded-xl border border-[#77dc89] text-[#006e2e] bg-[#93f9a2]/20 hover:bg-[#93f9a2]/50 transition-colors flex items-center gap-1.5 text-xs font-bold"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#006e2e]" />
+              <span className="hidden sm:inline">اکسل (.xlsx)</span>
+            </button>
             <button
               onClick={() => exportToPNG('report-export-container', 'financely-report.png')}
               title="خروجی تصویر (PNG)"

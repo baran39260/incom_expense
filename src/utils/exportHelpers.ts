@@ -1,5 +1,6 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import * as XLSX from 'xlsx';
 import { CurrencyUnit, NumberStyle, Transaction } from '../types';
 import { formatCurrency, toPersianDigits } from './formatters';
 
@@ -15,11 +16,18 @@ export async function exportToPNG(elementId: string, filename = 'financely-repor
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
+      allowTaint: true,
       backgroundColor: '#ffffff',
       logging: false,
       scrollX: 0,
-      scrollY: 0,
+      scrollY: -window.scrollY,
       ignoreElements: (el) => el.classList.contains('no-print'),
+      onclone: (clonedDoc) => {
+        const noPrintEls = clonedDoc.querySelectorAll('.no-print');
+        noPrintEls.forEach((el) => {
+          (el as HTMLElement).style.display = 'none';
+        });
+      },
     });
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -47,11 +55,18 @@ export async function exportToPDF(elementId: string, filename = 'financely-repor
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
+      allowTaint: true,
       backgroundColor: '#ffffff',
       logging: false,
       scrollX: 0,
-      scrollY: 0,
+      scrollY: -window.scrollY,
       ignoreElements: (el) => el.classList.contains('no-print'),
+      onclone: (clonedDoc) => {
+        const noPrintEls = clonedDoc.querySelectorAll('.no-print');
+        noPrintEls.forEach((el) => {
+          (el as HTMLElement).style.display = 'none';
+        });
+      },
     });
 
     const imgData = canvas.toDataURL('image/png');
@@ -250,6 +265,102 @@ export function exportToHTML(
   const link = document.createElement('a');
   link.href = url;
   link.download = `financely-report-${Date.now()}.html`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// Excel Export using XLSX library
+export function exportToExcel(
+  transactions: Transaction[],
+  scope: string = 'all',
+  currencyUnit: CurrencyUnit = 'TOMAN',
+  filename = `financely-transactions-${Date.now()}.xlsx`
+): void {
+  const filtered = transactions.filter((t) => {
+    if (scope === 'income') return t.type === 'income';
+    if (scope === 'expense') return t.type === 'expense';
+    return true;
+  });
+
+  const unitLabel = currencyUnit === 'RIAL' ? 'ریال' : 'تومان';
+
+  const data = filtered.map((t, index) => {
+    const amountVal = currencyUnit === 'RIAL' ? t.amount * 10 : t.amount;
+    return {
+      'ردیف': index + 1,
+      'تاریخ': t.date,
+      'عنوان تراکنش': t.title,
+      'نوع': t.type === 'income' ? 'درآمد' : 'هزینه',
+      'دسته‌بندی': t.category,
+      [`مبلغ (${unitLabel})`]: amountVal,
+      'توضیحات': t.description || '-',
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(data);
+
+  // Column width configuration for proper layout
+  worksheet['!cols'] = [
+    { wch: 8 },  // ردیف
+    { wch: 14 }, // تاریخ
+    { wch: 28 }, // عنوان
+    { wch: 12 }, // نوع
+    { wch: 20 }, // دسته‌بندی
+    { wch: 20 }, // مبلغ
+    { wch: 35 }, // توضیحات
+  ];
+
+  // Set Right-To-Left view on worksheet for Persian
+  worksheet['!views'] = [{ RTL: true }];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'تراکنش‌ها');
+
+  XLSX.writeFile(workbook, filename);
+}
+
+// CSV Export with UTF-8 BOM
+export function exportToCSV(
+  transactions: Transaction[],
+  scope: string = 'all',
+  currencyUnit: CurrencyUnit = 'TOMAN',
+  filename = `financely-transactions-${Date.now()}.csv`
+): void {
+  const filtered = transactions.filter((t) => {
+    if (scope === 'income') return t.type === 'income';
+    if (scope === 'expense') return t.type === 'expense';
+    return true;
+  });
+
+  const unitLabel = currencyUnit === 'RIAL' ? 'ریال' : 'تومان';
+  const headers = ['ردیف', 'تاریخ', 'عنوان تراکنش', 'نوع', 'دسته‌بندی', `مبلغ (${unitLabel})`, 'توضیحات'];
+
+  const rows = filtered.map((t, index) => {
+    const amountVal = currencyUnit === 'RIAL' ? t.amount * 10 : t.amount;
+    const typeLabel = t.type === 'income' ? 'درآمد' : 'هزینه';
+    const cleanTitle = `"${(t.title || '').replace(/"/g, '""')}"`;
+    const cleanCategory = `"${(t.category || '').replace(/"/g, '""')}"`;
+    const cleanDesc = `"${(t.description || '-').replace(/"/g, '""')}"`;
+
+    return [
+      index + 1,
+      t.date,
+      cleanTitle,
+      typeLabel,
+      cleanCategory,
+      amountVal,
+      cleanDesc,
+    ].join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
