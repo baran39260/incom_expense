@@ -115,11 +115,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </button>
             <button
               onClick={() => exportToExcel(transactions, 'all', currencyUnit)}
-              title="خروجی فایل اکسل (XLSX)"
+              title="خروجی فایل اکسل (CSV)"
               className="p-2.5 rounded-xl border border-[#77dc89] text-[#006e2e] bg-[#93f9a2]/20 hover:bg-[#93f9a2]/50 transition-colors flex items-center gap-1.5 text-xs font-bold"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#006e2e]" />
-              <span className="hidden sm:inline">اکسل (.xlsx)</span>
+              <span className="hidden sm:inline">اکسل (.csv)</span>
             </button>
             <button
               onClick={() => exportToPNG('report-export-container', 'financely-report.png')}

@@ -1,6 +1,5 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import * as XLSX from 'xlsx';
 import { CurrencyUnit, NumberStyle, Transaction } from '../types';
 import { formatCurrency, toPersianDigits } from './formatters';
 
@@ -271,54 +270,15 @@ export function exportToHTML(
   URL.revokeObjectURL(url);
 }
 
-// Excel Export using XLSX library
+// Excel / CSV Export using native pure JavaScript CSV Blob generation with UTF-8 BOM
 export function exportToExcel(
   transactions: Transaction[],
   scope: string = 'all',
   currencyUnit: CurrencyUnit = 'TOMAN',
-  filename = `financely-transactions-${Date.now()}.xlsx`
+  filename = `financely-transactions-${Date.now()}.csv`
 ): void {
-  const filtered = transactions.filter((t) => {
-    if (scope === 'income') return t.type === 'income';
-    if (scope === 'expense') return t.type === 'expense';
-    return true;
-  });
-
-  const unitLabel = currencyUnit === 'RIAL' ? 'ریال' : 'تومان';
-
-  const data = filtered.map((t, index) => {
-    const amountVal = currencyUnit === 'RIAL' ? t.amount * 10 : t.amount;
-    return {
-      'ردیف': index + 1,
-      'تاریخ': t.date,
-      'عنوان تراکنش': t.title,
-      'نوع': t.type === 'income' ? 'درآمد' : 'هزینه',
-      'دسته‌بندی': t.category,
-      [`مبلغ (${unitLabel})`]: amountVal,
-      'توضیحات': t.description || '-',
-    };
-  });
-
-  const worksheet = XLSX.utils.json_to_sheet(data);
-
-  // Column width configuration for proper layout
-  worksheet['!cols'] = [
-    { wch: 8 },  // ردیف
-    { wch: 14 }, // تاریخ
-    { wch: 28 }, // عنوان
-    { wch: 12 }, // نوع
-    { wch: 20 }, // دسته‌بندی
-    { wch: 20 }, // مبلغ
-    { wch: 35 }, // توضیحات
-  ];
-
-  // Set Right-To-Left view on worksheet for Persian
-  worksheet['!views'] = [{ RTL: true }];
-
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'تراکنش‌ها');
-
-  XLSX.writeFile(workbook, filename);
+  const csvFilename = filename.endsWith('.xlsx') ? filename.replace(/\.xlsx$/, '.csv') : filename;
+  exportToCSV(transactions, scope, currencyUnit, csvFilename);
 }
 
 // CSV Export with UTF-8 BOM
