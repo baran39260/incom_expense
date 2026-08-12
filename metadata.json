@@ -1,0 +1,6 @@
+{
+  "name": "Financely",
+  "description": "سیستم مدیریت مالی و حسابداری شخصی با قابلیت ثبت تراکنش‌ها، گزارش‌گیری جامع، تراز مالی و خروجی تصویری، HTML و PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
